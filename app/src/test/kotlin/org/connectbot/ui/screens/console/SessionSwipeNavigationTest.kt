@@ -187,4 +187,88 @@ class SessionSwipeNavigationTest {
             ),
         )
     }
+
+    @Test
+    fun shouldSuppressSoftwareKeyboardOnResume_suppressesOnlyKeyboardFoldedBeforePause() {
+        assertTrue(
+            shouldSuppressSoftwareKeyboardOnResume(
+                restoreKeyboardOnResume = false,
+                keyboardVisibleBeforePause = false,
+            ),
+        )
+
+        assertFalse(
+            shouldSuppressSoftwareKeyboardOnResume(
+                restoreKeyboardOnResume = false,
+                keyboardVisibleBeforePause = true,
+            ),
+        )
+    }
+
+    @Test
+    fun shouldSuppressSoftwareKeyboardOnResume_ignoresAConsoleThatNeverPaused() {
+        // A console just opened gets a resume too, but it is not returning from anywhere
+        assertFalse(
+            shouldSuppressSoftwareKeyboardOnResume(
+                restoreKeyboardOnResume = false,
+                keyboardVisibleBeforePause = null,
+            ),
+        )
+    }
+
+    @Test
+    fun shouldHideRestoredSoftwareKeyboard_keepsTheKeyboardOfAPromptOrDialog() {
+        assertTrue(
+            shouldHideRestoredSoftwareKeyboard(
+                suppressRestoredIme = true,
+                showSoftwareKeyboard = false,
+                promptOrDialogActive = false,
+            ),
+        )
+
+        // A password prompt brings the keyboard up for its own field
+        assertFalse(
+            shouldHideRestoredSoftwareKeyboard(
+                suppressRestoredIme = true,
+                showSoftwareKeyboard = false,
+                promptOrDialogActive = true,
+            ),
+        )
+    }
+
+    @Test
+    fun shouldHideRestoredSoftwareKeyboard_keepsAKeyboardTheTerminalWants() {
+        assertFalse(
+            shouldHideRestoredSoftwareKeyboard(
+                suppressRestoredIme = true,
+                showSoftwareKeyboard = true,
+                promptOrDialogActive = false,
+            ),
+        )
+
+        assertFalse(
+            shouldHideRestoredSoftwareKeyboard(
+                suppressRestoredIme = false,
+                showSoftwareKeyboard = false,
+                promptOrDialogActive = false,
+            ),
+        )
+    }
+
+    @Test
+    fun shouldSuppressSoftwareKeyboardOnResume_neverSuppressesWhenRestoreEnabled() {
+        assertFalse(
+            shouldSuppressSoftwareKeyboardOnResume(
+                restoreKeyboardOnResume = true,
+                keyboardVisibleBeforePause = false,
+            ),
+        )
+
+        assertFalse(
+            shouldSuppressSoftwareKeyboardOnResume(
+                restoreKeyboardOnResume = true,
+                keyboardVisibleBeforePause = true,
+            ),
+        )
+    }
 }

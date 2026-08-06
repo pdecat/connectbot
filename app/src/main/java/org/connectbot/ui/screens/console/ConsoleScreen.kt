@@ -143,6 +143,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -402,6 +403,45 @@ internal fun shouldPreserveSoftwareKeyboardForBridgeChange(
     previousBridgeId != currentBridgeId &&
     showSoftwareKeyboard &&
     !hasHardwareKeyboard
+
+/**
+ * Decide whether an IME that the system brings back on its own when the console returns to the
+ * foreground should be hidden again.
+ *
+ * The IME input view keeps focus while the app is in the background, so Android restores the soft
+ * keyboard on return even when the user had folded it away. Suppress that only when the user opted
+ * out of restoring the keyboard and the keyboard was already folded when the console was paused.
+ * A console that has not been paused since it was shown is not returning from anywhere, so
+ * nothing is suppressed then.
+ *
+ * @param restoreKeyboardOnResume Value of [PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME].
+ * @param keyboardVisibleBeforePause Whether the soft keyboard was requested when the console last
+ *   paused, or null when it has not paused yet.
+ */
+@VisibleForTesting
+internal fun shouldSuppressSoftwareKeyboardOnResume(
+    restoreKeyboardOnResume: Boolean,
+    keyboardVisibleBeforePause: Boolean?,
+): Boolean = !restoreKeyboardOnResume && keyboardVisibleBeforePause == false
+
+/**
+ * Decide whether a soft keyboard that is showing should be folded again because it is the
+ * restore [shouldSuppressSoftwareKeyboardOnResume] armed against.
+ *
+ * A prompt or dialog that takes text, such as a password prompt, brings the keyboard up for its
+ * own field while the terminal has not asked for one, and folding it would leave that field
+ * impossible to type into.
+ *
+ * @param suppressRestoredIme Whether a restore on the last return is still to be undone.
+ * @param showSoftwareKeyboard Whether the terminal itself wants the soft keyboard.
+ * @param promptOrDialogActive Whether a prompt or dialog is showing over the console.
+ */
+@VisibleForTesting
+internal fun shouldHideRestoredSoftwareKeyboard(
+    suppressRestoredIme: Boolean,
+    showSoftwareKeyboard: Boolean,
+    promptOrDialogActive: Boolean,
+): Boolean = suppressRestoredIme && !showSoftwareKeyboard && !promptOrDialogActive
 
 private fun Modifier.sessionSwipeNavigation(
     currentIndex: Int,
@@ -784,6 +824,12 @@ fun ConsoleScreen(
     var fullscreen by remember { mutableStateOf(prefs.getBoolean(PreferenceConstants.FULLSCREEN, false)) }
     var titleBarHide by remember { mutableStateOf(prefs.getBoolean(PreferenceConstants.TITLEBARHIDE, false)) }
     val keepScreenAwake = remember { prefs.getBoolean(PreferenceConstants.KEEP_ALIVE, true) }
+    val restoreKeyboardOnResume = remember {
+        prefs.getBoolean(
+            PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME,
+            PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME_DEFAULT,
+        )
+    }
 
     // Keyboard state
     val hasHardwareKeyboard = rememberHasHardwareKeyboard()
@@ -843,6 +889,11 @@ fun ConsoleScreen(
     var keyboardScrollInProgress by remember { mutableStateOf(false) }
     var previousBridgeIdForImeState by remember { mutableStateOf<UUID?>(null) }
     var ignoreImeHiddenForBridgeId by remember { mutableStateOf<UUID?>(null) }
+    // Whether the soft keyboard was requested when the console was last paused (null until it
+    // first pauses), and whether a system-initiated IME restore should be undone now that the
+    // console is back in front.
+    var keyboardVisibleBeforePause by remember { mutableStateOf<Boolean?>(null) }
+    var suppressRestoredIme by remember { mutableStateOf(false) }
     var previousBridgeIdForSessionOpen by remember { mutableStateOf<UUID?>(null) }
     var previousSessionOpen by remember { mutableStateOf(false) }
 
@@ -1043,9 +1094,78 @@ fun ConsoleScreen(
     var hasImeBeenVisible by remember { mutableStateOf(false) }
     val latestCurrentBridgeId by rememberUpdatedState(currentBridgeId)
 
+    // Hide the IME without going through the terminal, which only reacts to state changes and so
+    // cannot undo a soft keyboard the system put back up on its own.
+    fun hideSystemIme() {
+        val window = (context as? Activity)?.window ?: return
+        try {
+            WindowInsetsControllerCompat(window, window.decorView)
+                .hide(WindowInsetsCompat.Type.ime())
+        } catch (e: IllegalArgumentException) {
+            // Handle foldable device state issues
+            Timber.e(e, "Error hiding restored soft keyboard (foldable device?)")
+        }
+    }
+
+    // A prompt or dialog brings the keyboard up for its own text field, which must stay usable
+    val promptOrDialogActive = anyModalActive || promptState != null
+    val currentPromptOrDialogActive by rememberUpdatedState(promptOrDialogActive)
+
+    // Remember whether the keyboard was folded when leaving the console, so the IME the system
+    // restores on return can be dismissed again when the user opted out of restoring it.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, restoreKeyboardOnResume) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> {
+                    keyboardVisibleBeforePause = showSoftwareKeyboard
+                }
+
+                Lifecycle.Event.ON_RESUME -> {
+                    suppressRestoredIme = shouldSuppressSoftwareKeyboardOnResume(
+                        restoreKeyboardOnResume = restoreKeyboardOnResume,
+                        keyboardVisibleBeforePause = keyboardVisibleBeforePause,
+                    )
+                    if (
+                        shouldHideRestoredSoftwareKeyboard(
+                            suppressRestoredIme = suppressRestoredIme,
+                            showSoftwareKeyboard = showSoftwareKeyboard,
+                            promptOrDialogActive = currentPromptOrDialogActive,
+                        )
+                    ) {
+                        hideSystemIme()
+                    }
+                }
+
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Stop suppressing as soon as the keyboard is wanted again
+    LaunchedEffect(showSoftwareKeyboard) {
+        if (showSoftwareKeyboard) {
+            suppressRestoredIme = false
+        }
+    }
+
     // Sync our state when user dismisses IME externally (back button)
     LaunchedEffect(systemImeVisible) {
         if (systemImeVisible) {
+            if (
+                shouldHideRestoredSoftwareKeyboard(
+                    suppressRestoredIme = suppressRestoredIme,
+                    showSoftwareKeyboard = showSoftwareKeyboard,
+                    promptOrDialogActive = promptOrDialogActive,
+                )
+            ) {
+                // The system put the keyboard back up on return to the foreground even though the
+                // user had folded it: fold it again and leave our own state alone.
+                hideSystemIme()
+                return@LaunchedEffect
+            }
             hasImeBeenVisible = true
             ignoreImeHiddenForBridgeId = null
         }

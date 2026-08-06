@@ -67,6 +67,9 @@ object PreferenceConstants {
 
     const val BUMPY_ARROWS: String = "bumpyarrows"
 
+    const val KEYBOARD_RESTORE_ON_RESUME: String = "keyboardRestoreOnResume"
+    const val KEYBOARD_RESTORE_ON_RESUME_DEFAULT: Boolean = true
+
     const val SORT_BY_COLOR: String = "sortByColor"
 
     const val BELL: String = "bell"

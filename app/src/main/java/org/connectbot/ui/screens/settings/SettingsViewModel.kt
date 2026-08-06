@@ -94,6 +94,7 @@ data class SettingsUiState(
     val volumeDownAction: VolumeKeyAction = VolumeButton.DOWN.fontSizeAction,
     val keepalive: Boolean = true,
     val alwaysvisible: Boolean = true,
+    val keyboardRestoreOnResume: Boolean = true,
     val imeTogglekey: Boolean = true,
     val imeShortcutInputMode: ImeShortcutInputMode = ImeShortcutInputMode.FORCE_ASCII,
     val shiftfkeys: Boolean = false,
@@ -245,6 +246,10 @@ class SettingsViewModel @Inject constructor(
             volumeDownAction = prefs.volumeKeyAction(VolumeButton.DOWN),
             keepalive = prefs.getBoolean(PreferenceConstants.KEEP_ALIVE, true),
             alwaysvisible = prefs.getBoolean(PreferenceConstants.KEY_ALWAYS_VISIBLE, true),
+            keyboardRestoreOnResume = prefs.getBoolean(
+                PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME,
+                PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME_DEFAULT,
+            ),
             imeTogglekey = prefs.getBoolean(PreferenceConstants.IME_TOGGLE_KEY, true),
             imeShortcutInputMode = prefs.getImeShortcutInputMode(),
             shiftfkeys = prefs.getBoolean(PreferenceConstants.SHIFT_FKEYS, false),
@@ -424,6 +429,10 @@ class SettingsViewModel @Inject constructor(
 
     fun updateAlwaysVisible(value: Boolean) {
         updateBooleanPref(PreferenceConstants.KEY_ALWAYS_VISIBLE, value) { copy(alwaysvisible = value) }
+    }
+
+    fun updateKeyboardRestoreOnResume(value: Boolean) {
+        updateBooleanPref(PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME, value) { copy(keyboardRestoreOnResume = value) }
     }
 
     fun updateImeToggleKey(value: Boolean) {

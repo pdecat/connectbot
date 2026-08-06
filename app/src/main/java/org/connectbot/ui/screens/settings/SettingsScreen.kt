@@ -231,6 +231,7 @@ fun SettingsScreen(
         onAlwaysVisibleChange = viewModel::updateAlwaysVisible,
         onImeToggleKeyChange = viewModel::updateImeToggleKey,
         onImeShortcutInputModeChange = viewModel::updateImeShortcutInputMode,
+        onKeyboardRestoreOnResumeChange = viewModel::updateKeyboardRestoreOnResume,
         onShiftFkeysChange = viewModel::updateShiftFkeys,
         onCtrlFkeysChange = viewModel::updateCtrlFkeys,
         onStickyModifiersChange = viewModel::updateStickyModifiers,
@@ -300,6 +301,7 @@ fun SettingsScreenContent(
     onPivSessionIdleChange: (String) -> Unit = {},
     onEditGlobalCrypto: () -> Unit = {},
     onNavigateToProfiles: () -> Unit = {},
+    onKeyboardRestoreOnResumeChange: (Boolean) -> Unit = {},
 ) {
     var highlightConnectionAlerts by remember { mutableStateOf(false) }
     val connectionAlertsHighlightColor by animateColorAsState(
@@ -629,6 +631,15 @@ fun SettingsScreenContent(
             VolumeKeyPreference(label, uiState.volumeDownAction) {
                 onVolumeKeyActionChange(VolumeButton.DOWN, it)
             }
+        }
+
+        row(R.string.pref_keyboard_restore_on_resume_title, R.string.pref_keyboard_restore_on_resume_summary) { label, description ->
+            SwitchPreference(
+                title = label,
+                summary = description,
+                checked = uiState.keyboardRestoreOnResume,
+                onCheckedChange = onKeyboardRestoreOnResumeChange,
+            )
         }
 
         row(R.string.pref_alwaysvisible_title, R.string.pref_alwaysvisible_summary) { label, description ->
