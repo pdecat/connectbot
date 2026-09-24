@@ -172,6 +172,7 @@ abstract class ConnectBotDatabase : RoomDatabase() {
 
         val MIGRATION_10_11 = object : Migration(10, 11) {
             override fun migrate(db: SupportSQLiteDatabase) {
+                repairForkSchema(db)
                 db.execSQL("ALTER TABLE port_forwards ADD COLUMN start_enabled INTEGER NOT NULL DEFAULT 1")
                 db.execSQL(
                     """
@@ -191,6 +192,70 @@ abstract class ConnectBotDatabase : RoomDatabase() {
         }
 
         /** Also used after importing an older JSON backup. Never trims or interprets text. */
+
+        /**
+         * Brings a database written by this fork's own builds back to upstream's version 10.
+         *
+         * The fork used version 10, and version 9 before that, for a post_login_wait_for host
+         * column that upstream's action-based automation made redundant. Such a database lacks
+         * upstream's Mosh columns, and when it came from the fork's version 9 inline_images too,
+         * while Room's schema check rejects the extra column as much as the missing ones. So hosts
+         * is rebuilt the way upstream's version 10 defines it, since SQLite before 3.35 cannot drop
+         * a column, which also adds the Mosh columns with their defaults. Foreign keys are still
+         * off at this point, Room only turns them on once the database is open, so dropping the old
+         * table deletes none of the rows that point at it. Upstream's own version 10 has nothing
+         * to repair.
+         */
+        private fun repairForkSchema(db: SupportSQLiteDatabase) {
+            if (!db.columns("profiles").contains("inline_images")) {
+                db.execSQL("ALTER TABLE `profiles` ADD COLUMN `inline_images` TEXT NOT NULL DEFAULT 'ask'")
+            }
+            if (!db.columns("hosts").contains("post_login_wait_for")) return
+
+            db.execSQL(
+                """
+                CREATE TABLE `hosts_new` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `nickname` TEXT NOT NULL,
+                    `protocol` TEXT NOT NULL,
+                    `username` TEXT NOT NULL,
+                    `hostname` TEXT NOT NULL,
+                    `port` INTEGER NOT NULL,
+                    `host_key_algo` TEXT,
+                    `last_connect` INTEGER NOT NULL,
+                    `color` TEXT,
+                    `use_keys` INTEGER NOT NULL,
+                    `use_auth_agent` TEXT,
+                    `post_login` TEXT,
+                    `pubkey_id` INTEGER NOT NULL,
+                    `want_session` INTEGER NOT NULL,
+                    `compression` INTEGER NOT NULL,
+                    `stay_connected` INTEGER NOT NULL,
+                    `quick_disconnect` INTEGER NOT NULL,
+                    `scrollback_lines` INTEGER NOT NULL,
+                    `use_ctrl_alt_as_meta_key` INTEGER NOT NULL,
+                    `jump_host_id` INTEGER,
+                    `profile_id` INTEGER,
+                    `ip_version` TEXT NOT NULL DEFAULT 'IPV4_AND_IPV6',
+                    `mosh_port` INTEGER NOT NULL DEFAULT 0,
+                    `mosh_server` TEXT,
+                    `locale` TEXT NOT NULL DEFAULT 'en_US.UTF-8'
+                )
+                """.trimIndent(),
+            )
+            val kept = db.columns("hosts").intersect(db.columns("hosts_new").toSet()).joinToString { "`$it`" }
+            db.execSQL("INSERT INTO `hosts_new` ($kept) SELECT $kept FROM `hosts`")
+            db.execSQL("DROP TABLE `hosts`")
+            db.execSQL("ALTER TABLE `hosts_new` RENAME TO `hosts`")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_hosts_nickname` ON `hosts` (`nickname`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_hosts_protocol_username_hostname_port` ON `hosts` (`protocol`, `username`, `hostname`, `port`)")
+        }
+
+        private fun SupportSQLiteDatabase.columns(table: String): List<String> = query("PRAGMA table_info(`$table`)").use { cursor ->
+            val nameIndex = cursor.getColumnIndexOrThrow("name")
+            generateSequence { if (cursor.moveToNext()) cursor.getString(nameIndex) else null }.toList()
+        }
+
         fun migratePostLogin(db: SupportSQLiteDatabase) {
             db.query("SELECT id, post_login FROM hosts WHERE post_login IS NOT NULL AND post_login <> ''").use { cursor ->
                 while (cursor.moveToNext()) {
