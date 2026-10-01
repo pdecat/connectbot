@@ -1666,6 +1666,25 @@ fun ConsoleScreen(
                         }
                     }
 
+                    // URL Scan button
+                    IconButton(
+                        onClick = {
+                            currentBridge?.let { bridge ->
+                                scannedUrls = bridge.scanForURLs()
+                                // Keep the PTY size while the dialog holds focus, as the menu does
+                                menuImeWasVisible = imeVisible
+                                resizeSuspended = true
+                                showUrlScanDialog = true
+                            }
+                        },
+                        enabled = currentBridge != null,
+                    ) {
+                        Icon(
+                            Icons.Default.Link,
+                            contentDescription = stringResource(R.string.console_menu_urlscan),
+                        )
+                    }
+
                     // Text Input button
                     IconButton(
                         onClick = { showTextInputDialog = true },
@@ -1777,22 +1796,6 @@ fun ConsoleScreen(
                                     showConnectionInfoDialog = true
                                 },
                                 leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
-                                enabled = currentBridge != null,
-                            )
-
-                            // URL Scan
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.console_menu_urlscan)) },
-                                onClick = {
-                                    showMenu = false
-                                    currentBridge?.let { bridge ->
-                                        scannedUrls = bridge.scanForURLs()
-                                        showUrlScanDialog = true
-                                    }
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Default.Link, contentDescription = null)
-                                },
                                 enabled = currentBridge != null,
                             )
 

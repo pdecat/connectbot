@@ -822,6 +822,36 @@ class ConsoleScreenTest {
     }
 
     @Test
+    fun consoleScreen_urlScanButtonShowsScannedUrls() {
+        val mockViewModel = mock(ConsoleViewModel::class.java)
+        val mockBridge = mock(TerminalBridge::class.java)
+        `when`(mockBridge.scanForURLs()).thenReturn(listOf("https://example.com/"))
+
+        val uiStateFlow = MutableStateFlow(
+            ConsoleUiState(
+                bridges = listOf(mockBridge),
+                currentBridgeIndex = 0,
+                isLoading = true,
+            ),
+        )
+
+        `when`(mockViewModel.uiState).thenReturn(uiStateFlow)
+        `when`(mockViewModel.networkStatusMessages).thenReturn(MutableSharedFlow())
+
+        setContent(mockConsoleViewModel = mockViewModel)
+        navigateToConsoleScreen()
+
+        composeTestRule
+            .onNodeWithContentDescription("URL scan")
+            .assertIsDisplayed()
+            .performClick()
+
+        composeTestRule
+            .onNodeWithText("https://example.com/")
+            .assertIsDisplayed()
+    }
+
+    @Test
     @Ignore("rotation is disabled until stability is addressed")
     fun consoleScreen_setsLandscapeOrientation_whenPreferenceSet() {
         val context = ApplicationProvider.getApplicationContext<Context>()
