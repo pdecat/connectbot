@@ -443,6 +443,22 @@ internal fun shouldHideRestoredSoftwareKeyboard(
     promptOrDialogActive: Boolean,
 ): Boolean = suppressRestoredIme && !showSoftwareKeyboard && !promptOrDialogActive
 
+/**
+ * Decide whether the soft keyboard is wanted after the user taps the terminal.
+ *
+ * The terminal only brings the IME up on a tap when the keyboard is already wanted, so leaving the
+ * request alone keeps a keyboard the user folded away folded, while one already showing stays up.
+ * A tap still reveals the special keys bar, whose keyboard button brings the keyboard back.
+ *
+ * @param showKeyboardOnTap Value of [PreferenceConstants.KEYBOARD_SHOW_ON_TAP].
+ * @param showSoftwareKeyboard Whether the soft keyboard was wanted before the tap.
+ */
+@VisibleForTesting
+internal fun softwareKeyboardAfterTerminalTap(
+    showKeyboardOnTap: Boolean,
+    showSoftwareKeyboard: Boolean,
+): Boolean = showKeyboardOnTap || showSoftwareKeyboard
+
 private fun Modifier.sessionSwipeNavigation(
     currentIndex: Int,
     sessionCount: Int,
@@ -828,6 +844,12 @@ fun ConsoleScreen(
         prefs.getBoolean(
             PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME,
             PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME_DEFAULT,
+        )
+    }
+    val showKeyboardOnTap = remember {
+        prefs.getBoolean(
+            PreferenceConstants.KEYBOARD_SHOW_ON_TAP,
+            PreferenceConstants.KEYBOARD_SHOW_ON_TAP_DEFAULT,
         )
     }
 
@@ -1469,7 +1491,10 @@ fun ConsoleScreen(
                                     handleTerminalInteraction(resetTitleBarTimer = false)
                                 },
                                 onTerminalTap = {
-                                    showSoftwareKeyboard = true
+                                    showSoftwareKeyboard = softwareKeyboardAfterTerminalTap(
+                                        showKeyboardOnTap = showKeyboardOnTap,
+                                        showSoftwareKeyboard = showSoftwareKeyboard,
+                                    )
                                     handleTerminalInteraction(isTerminalTap = true)
                                 },
                                 onShowSoftwareKeyboardChange = { showSoftwareKeyboard = it },

@@ -95,6 +95,7 @@ data class SettingsUiState(
     val keepalive: Boolean = true,
     val alwaysvisible: Boolean = true,
     val keyboardRestoreOnResume: Boolean = true,
+    val keyboardShowOnTap: Boolean = true,
     val imeTogglekey: Boolean = true,
     val imeShortcutInputMode: ImeShortcutInputMode = ImeShortcutInputMode.FORCE_ASCII,
     val shiftfkeys: Boolean = false,
@@ -249,6 +250,10 @@ class SettingsViewModel @Inject constructor(
             keyboardRestoreOnResume = prefs.getBoolean(
                 PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME,
                 PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME_DEFAULT,
+            ),
+            keyboardShowOnTap = prefs.getBoolean(
+                PreferenceConstants.KEYBOARD_SHOW_ON_TAP,
+                PreferenceConstants.KEYBOARD_SHOW_ON_TAP_DEFAULT,
             ),
             imeTogglekey = prefs.getBoolean(PreferenceConstants.IME_TOGGLE_KEY, true),
             imeShortcutInputMode = prefs.getImeShortcutInputMode(),
@@ -433,6 +438,10 @@ class SettingsViewModel @Inject constructor(
 
     fun updateKeyboardRestoreOnResume(value: Boolean) {
         updateBooleanPref(PreferenceConstants.KEYBOARD_RESTORE_ON_RESUME, value) { copy(keyboardRestoreOnResume = value) }
+    }
+
+    fun updateKeyboardShowOnTap(value: Boolean) {
+        updateBooleanPref(PreferenceConstants.KEYBOARD_SHOW_ON_TAP, value) { copy(keyboardShowOnTap = value) }
     }
 
     fun updateImeToggleKey(value: Boolean) {

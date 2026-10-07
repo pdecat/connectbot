@@ -232,6 +232,7 @@ fun SettingsScreen(
         onImeToggleKeyChange = viewModel::updateImeToggleKey,
         onImeShortcutInputModeChange = viewModel::updateImeShortcutInputMode,
         onKeyboardRestoreOnResumeChange = viewModel::updateKeyboardRestoreOnResume,
+        onKeyboardShowOnTapChange = viewModel::updateKeyboardShowOnTap,
         onShiftFkeysChange = viewModel::updateShiftFkeys,
         onCtrlFkeysChange = viewModel::updateCtrlFkeys,
         onStickyModifiersChange = viewModel::updateStickyModifiers,
@@ -302,6 +303,7 @@ fun SettingsScreenContent(
     onEditGlobalCrypto: () -> Unit = {},
     onNavigateToProfiles: () -> Unit = {},
     onKeyboardRestoreOnResumeChange: (Boolean) -> Unit = {},
+    onKeyboardShowOnTapChange: (Boolean) -> Unit = {},
 ) {
     var highlightConnectionAlerts by remember { mutableStateOf(false) }
     val connectionAlertsHighlightColor by animateColorAsState(
@@ -639,6 +641,15 @@ fun SettingsScreenContent(
                 summary = description,
                 checked = uiState.keyboardRestoreOnResume,
                 onCheckedChange = onKeyboardRestoreOnResumeChange,
+            )
+        }
+
+        row(R.string.pref_keyboard_show_on_tap_title, R.string.pref_keyboard_show_on_tap_summary) { label, description ->
+            SwitchPreference(
+                title = label,
+                summary = description,
+                checked = uiState.keyboardShowOnTap,
+                onCheckedChange = onKeyboardShowOnTapChange,
             )
         }
 

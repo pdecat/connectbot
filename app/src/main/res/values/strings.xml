@@ -364,6 +364,11 @@
 	<!-- Summary for the preference restoring the on-screen keyboard when the console returns to the foreground -->
 	<string name="pref_keyboard_restore_on_resume_summary">Show the on-screen keyboard again when returning to the console. Turn off to keep it hidden when you folded it away yourself.</string>
 
+	<!-- Name for the preference bringing up the on-screen keyboard when the terminal is tapped -->
+	<string name="pref_keyboard_show_on_tap_title">Show keyboard on tap</string>
+	<!-- Summary for the preference bringing up the on-screen keyboard when the terminal is tapped -->
+	<string name="pref_keyboard_show_on_tap_summary">Bring up the on-screen keyboard when tapping the terminal. Turn off to keep it folded until you use the keyboard button of the special keys bar.</string>
+
 	<!-- Name for the shifted numbers are f-keys preference -->
 	<string name="pref_shiftfkeys_title">"Shift+num are F-keys"</string>
 	<!-- Summary for the shifted numbers are f-keys preference -->

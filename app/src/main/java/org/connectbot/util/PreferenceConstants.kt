@@ -70,6 +70,9 @@ object PreferenceConstants {
     const val KEYBOARD_RESTORE_ON_RESUME: String = "keyboardRestoreOnResume"
     const val KEYBOARD_RESTORE_ON_RESUME_DEFAULT: Boolean = true
 
+    const val KEYBOARD_SHOW_ON_TAP: String = "keyboardShowOnTap"
+    const val KEYBOARD_SHOW_ON_TAP_DEFAULT: Boolean = true
+
     const val SORT_BY_COLOR: String = "sortByColor"
 
     const val BELL: String = "bell"

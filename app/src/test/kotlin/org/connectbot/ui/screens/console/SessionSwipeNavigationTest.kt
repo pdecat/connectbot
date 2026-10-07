@@ -256,6 +256,34 @@ class SessionSwipeNavigationTest {
     }
 
     @Test
+    fun softwareKeyboardAfterTerminalTap_bringsTheKeyboardUpByDefault() {
+        assertTrue(
+            softwareKeyboardAfterTerminalTap(
+                showKeyboardOnTap = true,
+                showSoftwareKeyboard = false,
+            ),
+        )
+    }
+
+    @Test
+    fun softwareKeyboardAfterTerminalTap_keepsAFoldedKeyboardFoldedWhenDisabled() {
+        assertFalse(
+            softwareKeyboardAfterTerminalTap(
+                showKeyboardOnTap = false,
+                showSoftwareKeyboard = false,
+            ),
+        )
+
+        // A keyboard already showing is not folded by the tap either
+        assertTrue(
+            softwareKeyboardAfterTerminalTap(
+                showKeyboardOnTap = false,
+                showSoftwareKeyboard = true,
+            ),
+        )
+    }
+
+    @Test
     fun shouldSuppressSoftwareKeyboardOnResume_neverSuppressesWhenRestoreEnabled() {
         assertFalse(
             shouldSuppressSoftwareKeyboardOnResume(
