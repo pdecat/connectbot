@@ -23,6 +23,7 @@ import org.connectbot.terminal.TerminalKeyCatalog
 import java.util.UUID
 
 enum class KeyboardPreset(val id: String, @param:StringRes val nameRes: Int, @param:StringRes val subtitleRes: Int) {
+    THREE_ROWS("three_rows", R.string.keyboard_preset_three_rows, R.string.keyboard_preset_three_rows_subtitle),
     CITRUS("citrus", R.string.keyboard_preset_citrus, R.string.keyboard_preset_citrus_subtitle),
     LAST_STOP("last_stop", R.string.keyboard_preset_last_stop, R.string.keyboard_preset_last_stop_subtitle),
     CLAW("claw", R.string.keyboard_preset_claw, R.string.keyboard_preset_claw_subtitle),
@@ -36,7 +37,12 @@ object KeyboardPresets {
 
     /** Definitions are copied into an unsaved draft, including fresh shortcut and button IDs. */
     fun create(preset: KeyboardPreset, name: String, label: (Int) -> String, id: UUID = UUID.randomUUID()): KeyboardPresetDraft {
-        val layout = KeyboardLayout(id = id, name = name, buttonHeight = if (preset == KeyboardPreset.CITRUS) 36f else 44f, fitToWidth = true, presetKey = preset.id)
+        val layout = when (preset) {
+            // 45 columns at about 10 dp each span a 450 dp phone even with fit to width turned off
+            KeyboardPreset.THREE_ROWS -> KeyboardLayout(id = id, name = name, buttonWidth = 10f, buttonHeight = 30f, fitToWidth = true, presetKey = preset.id)
+
+            else -> KeyboardLayout(id = id, name = name, buttonHeight = if (preset == KeyboardPreset.CITRUS) 36f else 44f, fitToWidth = true, presetKey = preset.id)
+        }
         val macros = mutableListOf<KeyboardMacro>()
         fun key(target: String) = KeyboardItem(layoutId = id, target = target)
         fun character(value: Char) = key(TerminalKeyCatalog.characterKey(value).target)
@@ -54,6 +60,17 @@ object KeyboardPresets {
         val arrows = listOf(key("arrow_left"), key("arrow_down"), key("arrow_right"))
         val lower = listOf(key("tab"), modifier("ctrl"), modifier("alt"))
         val rows = when (preset) {
+            // Three rows sharing one 45-column grid, so each row fills the width with its own key
+            // count: nine keys of 5 columns, ten F-keys of 4 plus the keyboard toggle, and four
+            // arrows of 6 before Backspace, Space and Enter of 7. Every key is on the first layer.
+            KeyboardPreset.THREE_ROWS -> listOf(
+                listOf(modifier("ctrl"), modifier("shift"), modifier("alt"), key("escape"), key("tab"), key("home"), key("end"), key("page_up"), key("page_down"))
+                    .map { it.copy(columnSpan = 5) },
+                (1..10).map { key("f$it").copy(columnSpan = 4) } + app("toggle_ime").copy(columnSpan = 5),
+                listOf(key("arrow_up"), key("arrow_down"), key("arrow_left"), key("arrow_right")).map { it.copy(columnSpan = 6) } +
+                    listOf(key("backspace").copy(repeatOnHold = true), character(' '), key("enter")).map { it.copy(columnSpan = 7) },
+            )
+
             KeyboardPreset.CITRUS -> listOf(
                 listOf(key("escape"), character('/'), character('|'), character('-'), key("home"), key("arrow_up"), key("end"), key("page_up"), fn()),
                 listOf(key("tab"), modifier("ctrl").copy(columnSpan = 2), modifier("alt")) + arrows + key("page_down") + app("toggle_ime"),
@@ -78,7 +95,8 @@ object KeyboardPresets {
             listOf(key("escape")) + (1..6).map { key("f$it") } + (if (preset == KeyboardPreset.CITRUS) listOf(key("page_up")) else emptyList()) + fn(),
             (if (preset == KeyboardPreset.CITRUS) listOf(key("tab")) else emptyList()) + listOf(modifier("ctrl"), modifier("alt")) + (7..12).map { key("f$it") },
         )
-        val items = listOf(rows, functionRows).flatMapIndexed { layer, layerRows ->
+        val layers = if (preset == KeyboardPreset.THREE_ROWS) listOf(rows) else listOf(rows, functionRows)
+        val items = layers.flatMapIndexed { layer, layerRows ->
             layerRows.flatMapIndexed { row, buttons ->
                 var column = 0
                 buttons.map { button -> button.copy(layer = layer, row = row, column = column).also { column += it.columnSpan } }

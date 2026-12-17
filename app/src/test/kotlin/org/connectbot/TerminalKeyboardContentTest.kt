@@ -187,7 +187,8 @@ class TerminalKeyboardContentTest {
                 }
             }
         }
-        for (preset in KeyboardPreset.entries) {
+        // The fork's Three Rows preset has a third row, see ThreeRowsPresetTest
+        for (preset in KeyboardPreset.entries - KeyboardPreset.THREE_ROWS) {
             for (width in listOf(320, 411, 800)) {
                 rule.runOnIdle {
                     selected.value = preset

@@ -29,8 +29,11 @@ import org.robolectric.RobolectricTestRunner
 class KeyboardPresetsTest {
     private fun draft(preset: KeyboardPreset) = KeyboardPresets.create(preset, preset.id, Int::toString)
 
+    // The fork's Three Rows preset has its own layout rules, checked in ThreeRowsPresetTest
+    private val twoRowPresets = KeyboardPreset.entries - KeyboardPreset.THREE_ROWS
+
     @Test fun allPresetsHaveTwoFittedRowsAndEditableFunctionKeys() {
-        KeyboardPreset.entries.forEach { preset ->
+        twoRowPresets.forEach { preset ->
             val draft = draft(preset)
             assertTrue(draft.layout.fitToWidth)
             assertEquals(preset.id, draft.layout.presetKey)
@@ -85,7 +88,7 @@ class KeyboardPresetsTest {
     }
 
     @Test fun everyPresetPlacesUpDirectlyAboveDown() {
-        KeyboardPreset.entries.forEach { preset ->
+        twoRowPresets.forEach { preset ->
             val keys = draft(preset).items.filter { it.layer == 0 }
             val up = keys.single { it.target == "arrow_up" }
             val down = keys.single { it.target == "arrow_down" }

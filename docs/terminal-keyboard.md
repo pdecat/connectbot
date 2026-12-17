@@ -93,6 +93,14 @@ labels remain single-line and compress horizontally to fit; accessibility retain
 the action label and full key combination. Citrus uses two 36 dp rows, the other
 presets two 44 dp rows. The editor can change these preferred heights.
 
+This fork adds a fifth preset, Three Rows, listed first. It keeps every key on
+layer 0 over three 30 dp rows of one 45-column grid. The first row holds Ctrl,
+Shift, Alt, Esc, Tab, Home, End, Page Up and Page Down at 5 columns each. The
+second holds F1 to F10 at 4 and the keyboard toggle at 5. The third holds the
+four arrows at 6, then Backspace (repeating on hold), Space and Enter at 7. It
+has no FN button and no layer 1. The sections below describe the upstream
+presets.
+
 Preset layer 0 contains its main two rows, layer 1 provides editable F1–F12 and
 modifier controls, and layers 2–4 start empty. The initial layer is the first
 populated layer, normally 0. A layer is populated when it has a visible non-switch

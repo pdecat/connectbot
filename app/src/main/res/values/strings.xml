@@ -2240,6 +2240,10 @@
 	<string name="keyboard_preset_scribe">Scribe</string>
 	<!-- Subtitle identifying the CLI targeted by the Scribe preset. -->
 	<string name="keyboard_preset_scribe_subtitle">Optimized for Codex CLI</string>
+	<!-- Name of the keyboard preset that lays the special keys out on three full-width rows. -->
+	<string name="keyboard_preset_three_rows">Three Rows</string>
+	<!-- Subtitle describing what the Three Rows keyboard preset puts on its rows. -->
+	<string name="keyboard_preset_three_rows_subtitle">Modifiers and paging, F1-F10, arrows and editing keys</string>
 	<!-- Title of the preset picker opened when adding a layout. -->
 	<string name="keyboard_choose_preset">Choose a keyboard preset</string>
 	<!-- Name of the original ConnectBot keyboard layout in the preset picker. -->
