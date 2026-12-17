@@ -1021,7 +1021,9 @@ class TerminalBridge {
     /** Called from UI: capture/consume transient modifiers before another tap can change them. */
     fun sendConfiguredKey(target: String, keyDefinition: String? = null) {
         val connection = captureInputConnection()
-        val modifiers = if (target == "escape" || target == "tab") 0 else keyHandler.modifiersForKeyboard()
+        // Every key carries the active modifiers, Tab and Escape included, so Shift+Tab reaches
+        // the terminal as the CSI Z back-tab rather than a plain 0x09.
+        val modifiers = keyHandler.modifiersForKeyboard()
         keyHandler.clearTransients()
         configuredInputProcessor
         configuredInputs.trySend(ConfiguredInput(connection, key = target, modifiers = modifiers, keyDefinition = keyDefinition))
