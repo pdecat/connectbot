@@ -99,7 +99,8 @@ Shift, Alt, Esc, Tab, Home, End, Page Up and Page Down at 5 columns each. The
 second holds F1 to F10 at 4 and the keyboard toggle at 5. The third holds the
 four arrows at 6, then Backspace (repeating on hold), Space and Enter at 7. It
 has no FN button and no layer 1. The sections below describe the upstream
-presets.
+presets. In every layout, the fork also draws Backspace, Enter and Tab keys as
+icons, unless a macro gives the key its own label.
 
 Preset layer 0 contains its main two rows, layer 1 provides editable F1–F12 and
 modifier controls, and layers 2–4 start empty. The initial layer is the first

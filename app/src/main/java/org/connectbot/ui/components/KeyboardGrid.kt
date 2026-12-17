@@ -31,8 +31,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
+import androidx.compose.material.icons.automirrored.filled.KeyboardTab
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Keyboard
@@ -60,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
@@ -523,7 +527,7 @@ private fun GridButton(
                 "paste" -> Icons.Default.ContentPaste
                 "text_input" -> Icons.Default.Edit
                 "toggle_ime" -> if (active == ModifierLevel.OFF) Icons.Default.Keyboard else Icons.Default.KeyboardHide
-                else -> null
+                else -> keyFaceIcon(item)
             }
             if (icon == null) {
                 FittedKeyboardLabel(if (item.kind == "app" && item.target == "toggle_compose") stringResource(R.string.button_key_ime) else label)
@@ -569,4 +573,20 @@ private fun fullShortcutLabel(label: String, shortcut: MacroAction.Key?): String
     shortcut?.key == "character_103" && shortcut.modifiers == listOf("ctrl") && label == stringResource(R.string.keyboard_action_edit) -> stringResource(R.string.keyboard_action_edit_full)
     shortcut?.key == "character_111" && shortcut.modifiers == listOf("ctrl") && label == stringResource(R.string.keyboard_action_copy) -> stringResource(R.string.keyboard_action_copy_full)
     else -> label
+}
+
+/**
+ * Icon faces for Backspace, Enter and Tab, which upstream labels with their names. A key that takes
+ * its label from a macro, such as a preset's Shift+Tab "Mode" shortcut, keeps that label.
+ * Accessibility still announces the key's name through the button's content description.
+ */
+internal fun keyFaceIcon(item: KeyboardItem): ImageVector? = if (item.kind != "key" || item.macroId != null) {
+    null
+} else {
+    when (item.target) {
+        "backspace" -> Icons.AutoMirrored.Filled.Backspace
+        "enter" -> Icons.AutoMirrored.Filled.KeyboardReturn
+        "tab" -> Icons.AutoMirrored.Filled.KeyboardTab
+        else -> null
+    }
 }
