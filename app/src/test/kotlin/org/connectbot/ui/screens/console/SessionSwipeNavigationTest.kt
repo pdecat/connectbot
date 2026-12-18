@@ -123,6 +123,21 @@ class SessionSwipeNavigationTest {
     }
 
     @Test
+    fun directSessionSwitchTarget_withTwoSessions_selectsTheOtherOne() {
+        assertEquals(1, directSessionSwitchTarget(currentIndex = 0, sessionCount = 2))
+        assertEquals(0, directSessionSwitchTarget(currentIndex = 1, sessionCount = 2))
+    }
+
+    @Test
+    fun directSessionSwitchTarget_otherwiseLeavesItToThePicker() {
+        assertNull(directSessionSwitchTarget(currentIndex = 0, sessionCount = 1))
+        assertNull(directSessionSwitchTarget(currentIndex = 0, sessionCount = 3))
+        assertNull(directSessionSwitchTarget(currentIndex = 2, sessionCount = 3))
+        // A stale index while the bridge list shrinks must not pick a session
+        assertNull(directSessionSwitchTarget(currentIndex = 2, sessionCount = 2))
+    }
+
+    @Test
     fun shouldShowSoftwareKeyboardForSessionOpen_showsOnlyForSameBridgeOpening() {
         assertTrue(
             shouldShowSoftwareKeyboardForSessionOpen(

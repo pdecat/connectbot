@@ -368,6 +368,16 @@ internal fun sessionSwipeTarget(
     return targetIndex.takeIf { it != currentIndex }
 }
 
+/**
+ * The session the switch button selects without opening the picker: with exactly two
+ * sessions the picker offers a single choice, so the button goes straight to it.
+ */
+@VisibleForTesting
+internal fun directSessionSwitchTarget(
+    currentIndex: Int,
+    sessionCount: Int,
+): Int? = if (sessionCount == 2 && currentIndex in 0..1) 1 - currentIndex else null
+
 @VisibleForTesting
 internal fun shouldRecordSoftwareKeyboardDismissal(
     hasImeBeenVisible: Boolean,
@@ -1683,7 +1693,19 @@ fun ConsoleScreen(
                 },
                 actions = {
                     if (hasMultipleSessions) {
-                        IconButton(onClick = { showSessionPickerDialog = true }) {
+                        IconButton(
+                            onClick = {
+                                val target = directSessionSwitchTarget(
+                                    currentIndex = uiState.currentBridgeIndex,
+                                    sessionCount = uiState.bridges.size,
+                                )
+                                if (target != null) {
+                                    selectBridgePreservingKeyboard(target)
+                                } else {
+                                    showSessionPickerDialog = true
+                                }
+                            },
+                        ) {
                             Icon(
                                 Icons.Default.SwapHoriz,
                                 contentDescription = stringResource(R.string.console_switch_session),
